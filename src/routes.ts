@@ -46,8 +46,8 @@ const PORTAL_BFF_XCONNECT_ZERO_PATHS = ['/api/xconnect-zero'] as const;
 // portal boundary. Keep them on the public SSR boundary so anonymous storefront
 // visitors and console mesh panels read live probe stats without Accounts Bearer auth.
 const PORTAL_BFF_GLOBAL_MESH_PATHS = ['/api/global-mesh'] as const;
-// Public workspace entry points use same-origin trial/session APIs. Keep them
-// with the workspace SSR boundary so brand-domain trial links remain usable.
+// Signed-in workspace entry points use same-origin session APIs. Keep them
+// with the workspace SSR boundary so /ai-workspace and /xworkmate share one BFF.
 const PORTAL_BFF_WORKSPACE_PATHS = ['/api/ai-workspace', '/api/xworkmate'] as const;
 const CONTENT_PREFIXES = ['/blogs', '/docs', '/download'] as const;
 const CONSOLE_PREFIXES = ['/panel', '/dashboard', '/referrals'] as const;
