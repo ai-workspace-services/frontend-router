@@ -35,6 +35,17 @@ describe('frontend-router worker', () => {
     expect(forwarded.method).toBe('POST');
     expect(runtime.API_AUTH?.fetch).not.toHaveBeenCalled();
   });
+  it('serves the XConnect product page at its own public root', async () => {
+    const runtime = env({ PAGES_ORIGIN_PRODUCTS: 'https://products.pages.dev' });
+    const response = await worker.fetch(new Request('https://xconnect.svc.plus/?ref=example'), runtime);
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Location')).toBeNull();
+    expect(response.headers.get('X-Frontend-Route')).toBe('ssr-public');
+    const forwarded = vi.mocked(runtime.SSR_PUBLIC!.fetch).mock.calls[0][0];
+    expect(forwarded.url).toBe('https://xconnect.svc.plus/products/xconnect?ref=example');
+    expect(forwarded.headers.get('X-Forwarded-Host')).toBe('xconnect.svc.plus');
+  });
+
   it('dispatches a console route to its SSR binding', async () => {
     const runtime = env();
     const response = await worker.fetch(new Request('https://console.example.test/panel/account'), runtime);
