@@ -1,4 +1,4 @@
-import { routeForPath, staticSectionForPath, type StaticSection } from './routes';
+import { isStaticAsset, routeForPath, staticSectionForPath, type StaticSection } from './routes';
 import type { Env, FrontendRoute, WorkerServiceBinding } from './types';
 
 const HOP_BY_HOP_HEADERS = ['connection', 'content-length', 'host', 'keep-alive', 'transfer-encoding'];
@@ -161,11 +161,35 @@ function bindingForRoute(env: Env, route: FrontendRoute): WorkerServiceBinding |
  * moved to its own Pages project — and republished on its own cadence — without
  * touching the others or the main site.
  */
-function staticOriginFor(env: Env, pathname: string): string | undefined {
+function staticOriginFor(env: Env, pathname: string, xconnectProductHost = false): string | undefined {
+  if (
+    xconnectProductHost &&
+    (pathname.startsWith('/_next/') || isStaticAsset(pathname))
+  ) {
+    return env.PAGES_ORIGIN_PRODUCTS?.trim() || undefined;
+  }
   const section = staticSectionForPath(pathname);
   if (!section) return undefined;
   const key = `PAGES_ORIGIN_${section.toUpperCase() as Uppercase<StaticSection>}` as const;
   return env[key]?.trim() || undefined;
+}
+
+function isXConnectProductHost(request: Request, env: Env): boolean {
+  const configuredHost = env.XCONNECT_PRODUCT_HOST?.trim().toLowerCase();
+  if (!configuredHost) return false;
+  const requestHost = new URL(request.url).hostname.toLowerCase();
+  const forwardedHost = request.headers
+    .get('X-Forwarded-Host')
+    ?.split(':', 1)[0]
+    ?.trim()
+    .toLowerCase();
+  return requestHost === configuredHost || forwardedHost === configuredHost;
+}
+
+function rewriteXConnectProductHome(request: Request): Request {
+  const target = new URL(request.url);
+  target.pathname = '/products/xconnect';
+  return new Request(target, request);
 }
 
 function parseTtlSeconds(value: string | undefined, defaultSeconds: number): number {
@@ -226,7 +250,15 @@ async function dispatch(
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const requestId = requestIdFor(request);
-    const url = new URL(request.url);
+    const xconnectProductHost = isXConnectProductHost(request, env);
+    const originalUrl = new URL(request.url);
+    const productHomeRequest =
+      xconnectProductHost &&
+      originalUrl.pathname === '/' &&
+      (request.method === 'GET' || request.method === 'HEAD')
+        ? rewriteXConnectProductHome(request)
+        : request;
+    const url = new URL(productHomeRequest.url);
     const { pathname } = url;
     const websiteHosts = (env.WEBSITE_HOSTS || '').split(',').map(host => host.trim().toLowerCase());
     const isBrandHost = websiteHosts.includes(url.hostname.toLowerCase());
@@ -292,11 +324,11 @@ export default {
       return Response.redirect(url.toString(), 301);
     }
 
-    const staticOrigin = staticOriginFor(env, pathname);
+    const staticOrigin = staticOriginFor(env, pathname, xconnectProductHost);
     const route = staticOrigin ? 'static' : routeForPath(pathname);
 
     try {
-      const response = await dispatch(request, env, route, requestId, staticOrigin);
+      const response = await dispatch(productHomeRequest, env, route, requestId, staticOrigin);
       return responseWithRouteHeaders(response, route, requestId);
     } catch (error) {
       console.error(`frontend-router request failed (${route})`, error);

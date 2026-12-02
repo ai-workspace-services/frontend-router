@@ -31,6 +31,11 @@ when its origin is configured, through GitOps
 The sections are prefix-matched, so a declared section takes every path beneath
 it. Publish the section before declaring its origin.
 
+`XCONNECT_PRODUCT_HOST` optionally maps the configured product hostname's
+read-only `/` request to `/products/xconnect`. The product page and its static
+assets use `PAGES_ORIGIN_PRODUCTS`; leave the variable unset until that Pages
+origin is published and the host is explicitly routed to this Worker.
+
 The complete environment and migration contract is documented in [Console Frontend Router 与 Edge Gateway 目标架构及实施计划](https://github.com/ai-workspace-services/knowledge/blob/main/docs/zh/frontend-edge-routing-target-architecture.md).
 
 ## Local development
