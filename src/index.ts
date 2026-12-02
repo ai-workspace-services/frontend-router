@@ -292,6 +292,20 @@ export default {
       return Response.redirect(url.toString(), 301);
     }
 
+    if (url.hostname === 'xconnect.svc.plus' && pathname === '/' &&
+        (request.method === 'GET' || request.method === 'HEAD')) {
+      // Use the public SSR product route, even when static product content has
+      // a separate origin. The browser keeps the product host and root URL.
+      url.pathname = '/products/xconnect';
+      try {
+        const response = await dispatch(new Request(url, request), env, 'ssr-public', requestId);
+        return responseWithRouteHeaders(response, 'ssr-public', requestId);
+      } catch (error) {
+        console.error('XConnect product home upstream unavailable', error);
+        return jsonError('upstream_unreachable', 502, requestId);
+      }
+    }
+
     const staticOrigin = staticOriginFor(env, pathname);
     const route = staticOrigin ? 'static' : routeForPath(pathname);
 
