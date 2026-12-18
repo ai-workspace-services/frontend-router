@@ -129,6 +129,9 @@ export function routeForPath(pathname: string): FrontendRoute {
     return 'ssr-workspace';
   }
   if (matchesAnyPrefix(pathname, AUTH_API_PREFIXES)) return 'api-auth';
+  // Well-known endpoints (including /.well-known/security.txt) belong to the
+  // public Portal SSR boundary even when their filename uses a static extension.
+  if (matchesPrefix(pathname, '/.well-known')) return 'ssr-public';
   if (isStaticAsset(pathname)) return 'static';
   if (matchesPrefix(pathname, '/api')) return 'api';
   if (matchesAnyPrefix(pathname, AUTH_PREFIXES)) return 'ssr-auth';
